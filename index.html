@@ -252,10 +252,18 @@
     .news-item h2, .publication h2 { margin: 2px 0 7px; font-size: 1.3rem; }
     .publication h2 { font-size: 1.05rem; }
     .publication h2 a { text-underline-offset: .2em; }
-    .footer-actions { display: flex; flex-wrap: wrap; gap: 10px 20px; }
-    .footer-actions a, .footer-actions button { padding: 0; border: 0; background: none; color: white; font: inherit; text-decoration: underline; cursor: pointer; }
-    .display-trigger { position: fixed; z-index: 30; right: 16px; bottom: 16px; border: 2px solid white; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
-    .display-panel { position: fixed; z-index: 40; right: 16px; bottom: 76px; width: min(360px, calc(100% - 32px)); max-height: calc(100vh - 100px); overflow: auto; padding: 20px; border: 2px solid var(--blue); border-radius: 12px; background: white; color: #172a37; box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+    .footer-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+    .footer-actions a, .footer-actions button { margin: 0; padding: 0; border: none; background: transparent; color: white; font-family: inherit; font-size: inherit; line-height: 1.2; vertical-align: middle; text-decoration: underline; cursor: pointer; }
+    .a11y-fab-wrap { position: fixed; z-index: 1000; right: 20px; bottom: 20px; width: 46px; height: 46px; }
+    .a11y-fab-wrap[hidden] { display: none; }
+    .display-trigger { display: grid; width: 46px; height: 46px; place-items: center; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #004f80; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); cursor: grab; touch-action: none; transition: box-shadow .2s ease; }
+    .display-trigger:hover { box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+    .display-trigger.is-dragging { cursor: grabbing; }
+    .display-trigger:focus-visible, .a11y-fab-dismiss:focus-visible { outline: 3px solid #ffd966; outline-offset: 3px; box-shadow: 0 0 0 7px #004f80; }
+    .a11y-fab-dismiss { position: absolute; top: 0; right: 0; display: grid; width: 20px; height: 20px; place-items: center; padding: 0; border: 1px solid #fff; border-radius: 50%; background: #002b48; color: #fff; font: 700 16px/1 sans-serif; cursor: pointer; opacity: 0; }
+    .a11y-fab-wrap:hover .a11y-fab-dismiss, .a11y-fab-wrap:focus-within .a11y-fab-dismiss { opacity: 1; }
+    @media (hover: none) { .a11y-fab-dismiss { opacity: 1; } }
+    .display-panel { position: fixed; z-index: 1001; right: 16px; bottom: 76px; width: min(360px, calc(100% - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border: 2px solid var(--blue); border-radius: 12px; background: white; color: #172a37; box-shadow: 0 8px 32px rgba(0,0,0,.3); }
     .display-panel[hidden] { display: none; }
     .display-panel h2 { margin-bottom: 12px; font-size: 1.3rem; }
     .display-panel fieldset { margin: 0 0 14px; padding: 0; border: 0; }
@@ -374,7 +382,14 @@
       </div>
     </div>
   </footer>
-  <button type="button" class="button display-trigger display-options-trigger" aria-expanded="false" aria-controls="display-options">Display options</button>
+  <div class="a11y-fab-wrap">
+    <button type="button" class="display-trigger display-options-trigger" aria-label="Display options" title="Display options (drag to move)" aria-expanded="false" aria-controls="display-options">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="7" r="1.5" fill="currentColor" stroke="none"/><path d="M5.5 10.1c2.1.5 4.3.8 6.5.8s4.4-.3 6.5-.8M12 11v4.1m0 0-3.1 4m3.1-4 3.1 4"/>
+      </svg>
+    </button>
+    <button type="button" class="a11y-fab-dismiss" aria-label="Hide floating display options button" title="Hide button">×</button>
+  </div>
   <div id="display-options" class="display-panel" role="dialog" aria-label="Display options" hidden>
     <h2>Display options</h2>
     <fieldset><legend>Text size</legend><div class="display-sizes">
@@ -965,7 +980,7 @@
         <div class="section-heading"><h1>Accessibility Statement</h1><p>Last updated December 2026</p></div>
         <p>The TriboMechanics Lab wants this website to be usable by everyone, including people who rely on a screen reader, keyboard navigation, magnification, or high contrast. We follow the Technion's accessibility policy, aiming at Level AA of Israeli Standard 5568, based on WCAG 2.0.</p>
         <h2>What has been done</h2>
-        <p>The site uses semantic headings and landmarks, a Skip to content link, keyboard-operable controls and visible focus outlines, alternative text for images, and colors chosen for AA contrast. It supports reduced motion and includes a built-in Display options menu that saves preferences locally in your browser.</p>
+        <p>The site uses semantic headings and landmarks, a Skip to content link, keyboard-operable controls and visible focus outlines, alternative text for images, and colors chosen for AA contrast. It supports reduced motion and includes a built-in Display options menu that saves preferences locally in your browser. The floating button can be moved or hidden; the footer also opens the menu, and Reset restores the button.</p>
         <h2>Known limitations</h2>
         <p>Some technical figures and equipment or research photos convey information visually. Please email the lab if you need a detailed description. External sites, including journal publishers, equipment manufacturers, LinkedIn, and the embedded Google Map, are outside the lab's direct accessibility control. If Google Fonts are blocked, the site falls back to system fonts.</p>
         <h2>Tell us if something doesn't work</h2>
@@ -1001,12 +1016,18 @@
 
     const displayPanel = document.getElementById("display-options");
     const displayTriggers = document.querySelectorAll(".display-options-trigger");
+    const floatingWrap = document.querySelector(".a11y-fab-wrap");
+    const floatingTrigger = floatingWrap.querySelector(".display-trigger");
+    const footerTrigger = document.querySelector(".footer-actions .display-options-trigger");
+    const floatingDismiss = floatingWrap.querySelector(".a11y-fab-dismiss");
     const storageMessage = displayPanel.querySelector(".storage-message");
-    const defaultOptions = { textSize: "normal", highContrast: false, underlineLinks: false, reduceMotion: false };
+    const defaultOptions = { textSize: "normal", highContrast: false, underlineLinks: false, reduceMotion: false, floatingHidden: false, floatingPosition: null };
     const textSizes = { normal: "100%", larger: "115%", largest: "130%" };
     const optionClasses = { highContrast: "a11y-high-contrast", underlineLinks: "a11y-underline-links", reduceMotion: "a11y-reduce-motion" };
     let displayOptions = { ...defaultOptions };
     let displayOpener = null;
+    let drag = null;
+    let suppressDragClick = false;
 
     function storageError(error) {
       storageMessage.hidden = false;
@@ -1020,14 +1041,80 @@
         Object.keys(optionClasses).forEach(key => {
           if (typeof saved[key] === "boolean") displayOptions[key] = saved[key];
         });
+        if (typeof saved.floatingHidden === "boolean") displayOptions.floatingHidden = saved.floatingHidden;
+        if (saved.floatingPosition && Number.isFinite(saved.floatingPosition.x) && Number.isFinite(saved.floatingPosition.y)) {
+          displayOptions.floatingPosition = { x: saved.floatingPosition.x, y: saved.floatingPosition.y };
+        }
       }
     } catch (error) {
       storageError(error);
     }
 
+    function saveDisplayOptions() {
+      try {
+        localStorage.setItem("tribomechanics-display-options", JSON.stringify(displayOptions));
+        storageMessage.hidden = true;
+      } catch (error) {
+        storageError(error);
+      }
+    }
+
+    function clamp(value, max) {
+      return Math.max(0, Math.min(value, Math.max(0, max)));
+    }
+
+    function setFloatingPosition(position) {
+      const x = clamp(position.x, document.documentElement.clientWidth - 46);
+      const y = clamp(position.y, window.innerHeight - 46);
+      floatingWrap.style.left = `${x}px`;
+      floatingWrap.style.top = `${y}px`;
+      floatingWrap.style.right = "auto";
+      floatingWrap.style.bottom = "auto";
+      return { x, y };
+    }
+
+    function restoreFloatingPosition() {
+      if (displayOptions.floatingPosition) {
+        displayOptions.floatingPosition = setFloatingPosition(displayOptions.floatingPosition);
+      } else {
+        floatingWrap.style.left = "";
+        floatingWrap.style.top = "";
+        floatingWrap.style.right = "";
+        floatingWrap.style.bottom = "";
+        if (document.documentElement.clientWidth < 66 || window.innerHeight < 66) {
+          setFloatingPosition({ x: document.documentElement.clientWidth - 66, y: window.innerHeight - 66 });
+        }
+      }
+    }
+
+    function positionDisplayPanel() {
+      if (displayPanel.hidden) return;
+      const margin = 16;
+      const width = displayPanel.offsetWidth;
+      const height = displayPanel.offsetHeight;
+      const viewportWidth = document.documentElement.clientWidth;
+      const viewportHeight = window.innerHeight;
+      let x = viewportWidth - width - margin;
+      let y = viewportHeight - height - margin;
+      if (displayOpener === floatingTrigger && !floatingWrap.hidden) {
+        const anchor = floatingWrap.getBoundingClientRect();
+        x = anchor.right - width;
+        if (anchor.top >= height + margin) y = anchor.top - height - 8;
+        else if (viewportHeight - anchor.bottom >= height + margin) y = anchor.bottom + 8;
+        else if (anchor.left >= width + margin) { x = anchor.left - width - 8; y = anchor.top; }
+        else if (viewportWidth - anchor.right >= width + margin) { x = anchor.right + 8; y = anchor.top; }
+      }
+      displayPanel.style.left = `${Math.max(margin, clamp(x, viewportWidth - width - margin))}px`;
+      displayPanel.style.top = `${Math.max(margin, clamp(y, viewportHeight - height - margin))}px`;
+      displayPanel.style.right = "auto";
+      displayPanel.style.bottom = "auto";
+    }
+
     function applyDisplayOptions(save = false) {
       document.documentElement.style.fontSize = textSizes[displayOptions.textSize];
       document.documentElement.classList.toggle("a11y-reduce-motion", displayOptions.reduceMotion);
+      floatingWrap.hidden = displayOptions.floatingHidden;
+      restoreFloatingPosition();
       Object.entries(optionClasses).forEach(([key, className]) => {
         document.body.classList.toggle(className, displayOptions[key]);
         const button = displayPanel.querySelector(`[data-option="${key}"]`);
@@ -1037,14 +1124,8 @@
       displayPanel.querySelectorAll("[data-text-size]").forEach(button => {
         button.setAttribute("aria-pressed", String(button.dataset.textSize === displayOptions.textSize));
       });
-      if (save) {
-        try {
-          localStorage.setItem("tribomechanics-display-options", JSON.stringify(displayOptions));
-          storageMessage.hidden = true;
-        } catch (error) {
-          storageError(error);
-        }
-      }
+      positionDisplayPanel();
+      if (save) saveDisplayOptions();
     }
 
     function closeDisplayOptions(restoreFocus = true) {
@@ -1054,6 +1135,13 @@
       if (restoreFocus && displayOpener) displayOpener.focus();
     }
 
+    floatingTrigger.addEventListener("click", event => {
+      if (suppressDragClick && event.detail !== 0) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        suppressDragClick = false;
+      }
+    });
     displayTriggers.forEach(button => button.addEventListener("click", () => {
       if (!displayPanel.hidden) {
         closeDisplayOptions();
@@ -1062,8 +1150,56 @@
       displayOpener = button;
       displayPanel.hidden = false;
       displayTriggers.forEach(trigger => trigger.setAttribute("aria-expanded", "true"));
+      positionDisplayPanel();
       displayPanel.querySelector("[data-text-size]").focus();
     }));
+    floatingTrigger.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      const rect = floatingWrap.getBoundingClientRect();
+      drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: rect.left, y: rect.top, moved: false };
+      suppressDragClick = false;
+      floatingTrigger.setPointerCapture(event.pointerId);
+    });
+    floatingTrigger.addEventListener("pointermove", event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) <= 5) return;
+      drag.moved = true;
+      floatingTrigger.classList.add("is-dragging");
+      setFloatingPosition({ x: drag.x + dx, y: drag.y + dy });
+    });
+    floatingTrigger.addEventListener("pointerup", event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (drag.moved || Math.hypot(dx, dy) > 5) {
+        displayOptions.floatingPosition = setFloatingPosition({ x: drag.x + dx, y: drag.y + dy });
+        suppressDragClick = true;
+        saveDisplayOptions();
+        positionDisplayPanel();
+        setTimeout(() => { suppressDragClick = false; }, 0);
+      }
+      drag = null;
+      floatingTrigger.classList.remove("is-dragging");
+    });
+    floatingTrigger.addEventListener("pointercancel", () => {
+      drag = null;
+      floatingTrigger.classList.remove("is-dragging");
+      restoreFloatingPosition();
+    });
+    floatingDismiss.addEventListener("click", () => {
+      closeDisplayOptions(false);
+      displayOptions.floatingHidden = true;
+      floatingWrap.hidden = true;
+      saveDisplayOptions();
+      footerTrigger.focus();
+    });
+    window.addEventListener("resize", () => {
+      restoreFloatingPosition();
+      positionDisplayPanel();
+      if (displayOptions.floatingPosition) saveDisplayOptions();
+    });
     displayPanel.addEventListener("click", event => {
       const sizeButton = event.target.closest("[data-text-size]");
       const optionButton = event.target.closest("[data-option]");
