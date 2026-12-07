@@ -254,13 +254,13 @@
     .publication h2 a { text-underline-offset: .2em; }
     .footer-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 18px; }
     .footer-actions a, .footer-actions button { margin: 0; padding: 0; border: none; background: transparent; color: white; font-family: inherit; font-size: inherit; line-height: 1.2; vertical-align: middle; text-decoration: underline; cursor: pointer; }
-    .a11y-fab-wrap { position: fixed; z-index: 1000; right: 20px; bottom: 20px; width: 46px; height: 46px; }
+    .a11y-fab-wrap { --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); position: fixed; z-index: 1000; right: calc(20px + var(--safe-right)); bottom: calc(20px + var(--safe-bottom)); display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; width: 46px; height: 86px; }
     .a11y-fab-wrap[hidden] { display: none; }
-    .display-trigger { display: grid; width: 46px; height: 46px; place-items: center; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #004f80; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); cursor: grab; touch-action: none; transition: box-shadow .2s ease; }
+    .display-trigger { display: grid; flex: none; width: 46px; height: 46px; place-items: center; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #004f80; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); cursor: grab; touch-action: none; transition: box-shadow .2s ease; }
     .display-trigger:hover { box-shadow: 0 4px 14px rgba(0,0,0,.5); }
     .display-trigger.is-dragging { cursor: grabbing; }
     .display-trigger:focus-visible, .a11y-fab-dismiss:focus-visible { outline: 3px solid #ffd966; outline-offset: 3px; box-shadow: 0 0 0 7px #004f80; }
-    .a11y-fab-dismiss { position: absolute; top: 0; right: 0; display: grid; width: 20px; height: 20px; place-items: center; padding: 0; border: 1px solid #fff; border-radius: 50%; background: #002b48; color: #fff; font: 700 16px/1 sans-serif; cursor: pointer; opacity: 0; }
+    .a11y-fab-dismiss { display: grid; flex: none; width: 32px; height: 32px; place-items: center; padding: 0; border: 1px solid #fff; border-radius: 50%; background: #002b48; color: #fff; font: 700 16px/1 sans-serif; cursor: pointer; opacity: 0; }
     .a11y-fab-wrap:hover .a11y-fab-dismiss, .a11y-fab-wrap:focus-within .a11y-fab-dismiss { opacity: 1; }
     @media (hover: none) { .a11y-fab-dismiss { opacity: 1; } }
     .display-panel { position: fixed; z-index: 1001; right: 16px; bottom: 76px; width: min(360px, calc(100% - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border: 2px solid var(--blue); border-radius: 12px; background: white; color: #172a37; box-shadow: 0 8px 32px rgba(0,0,0,.3); }
@@ -321,6 +321,7 @@
     }
     @media (max-width: 640px) {
       .container { width: min(var(--content),calc(100% - 34px)); }
+      body.a11y-fab-visible main .container, body.a11y-fab-visible .site-footer .container { padding-right: calc(57px + env(safe-area-inset-right, 0px)); }
       .section { padding: 62px 0; }
       .nav-shell { width: calc(100% - 30px); gap: 12px; }
       .brand img { width: 149px; height: 59px; }
@@ -1063,9 +1064,21 @@
       return Math.max(0, Math.min(value, Math.max(0, max)));
     }
 
+    function floatingBounds() {
+      const style = getComputedStyle(floatingWrap);
+      return {
+        width: parseFloat(style.width), height: parseFloat(style.height),
+        top: parseFloat(style.getPropertyValue("--safe-top")) || 0,
+        right: parseFloat(style.getPropertyValue("--safe-right")) || 0,
+        bottom: parseFloat(style.getPropertyValue("--safe-bottom")) || 0,
+        left: parseFloat(style.getPropertyValue("--safe-left")) || 0
+      };
+    }
+
     function setFloatingPosition(position) {
-      const x = clamp(position.x, document.documentElement.clientWidth - 46);
-      const y = clamp(position.y, window.innerHeight - 46);
+      const bounds = floatingBounds();
+      const x = bounds.left + clamp(position.x - bounds.left, document.documentElement.clientWidth - bounds.width - bounds.right - bounds.left);
+      const y = bounds.top + clamp(position.y - bounds.top, window.innerHeight - bounds.height - bounds.bottom - bounds.top);
       floatingWrap.style.left = `${x}px`;
       floatingWrap.style.top = `${y}px`;
       floatingWrap.style.right = "auto";
@@ -1081,8 +1094,11 @@
         floatingWrap.style.top = "";
         floatingWrap.style.right = "";
         floatingWrap.style.bottom = "";
-        if (document.documentElement.clientWidth < 66 || window.innerHeight < 66) {
-          setFloatingPosition({ x: document.documentElement.clientWidth - 66, y: window.innerHeight - 66 });
+        const bounds = floatingBounds();
+        const x = document.documentElement.clientWidth - bounds.width - bounds.right - 20;
+        const y = window.innerHeight - bounds.height - bounds.bottom - 20;
+        if (x < bounds.left || y < bounds.top) {
+          setFloatingPosition({ x, y });
         }
       }
     }
@@ -1114,6 +1130,7 @@
       document.documentElement.style.fontSize = textSizes[displayOptions.textSize];
       document.documentElement.classList.toggle("a11y-reduce-motion", displayOptions.reduceMotion);
       floatingWrap.hidden = displayOptions.floatingHidden;
+      document.body.classList.toggle("a11y-fab-visible", !displayOptions.floatingHidden);
       restoreFloatingPosition();
       Object.entries(optionClasses).forEach(([key, className]) => {
         document.body.classList.toggle(className, displayOptions[key]);
@@ -1192,6 +1209,7 @@
       closeDisplayOptions(false);
       displayOptions.floatingHidden = true;
       floatingWrap.hidden = true;
+      document.body.classList.remove("a11y-fab-visible");
       saveDisplayOptions();
       footerTrigger.focus();
     });
