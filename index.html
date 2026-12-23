@@ -212,6 +212,8 @@
     .facility-card-img-wrap img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
     .facility-card-img-wrap--full-frame { padding: 0; }
     .facility-card-img-wrap--full-frame img { width: 100%; height: 100%; padding: 0; object-fit: cover; object-position: center; }
+    .facility-card-img-wrap--equipment { height: auto; aspect-ratio: 4 / 3; padding: 0; box-sizing: content-box; }
+    .facility-card-img-wrap--equipment img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: center; }
     .facility-copy { padding: 22px; }
     .facility-copy h3 { margin-bottom: 8px; font-size: 1.25rem; overflow-wrap: anywhere; }
     .facility-copy p, .facility-copy ul { color: var(--muted); font-size: .94rem; }
@@ -870,7 +872,8 @@
       ] }
     ];
 
-    const fullFrameFacilityImages = new Set(["one-pass.jpg", "pin-on-disk.jpg", "roller-block.jpg", "sputter-coater.jpg", "test-bench.jpg"]);
+    const fullFrameFacilityImages = new Set(["one-pass.jpg", "pin-on-disk.jpg", "roller-block.jpg", "test-bench.jpg"]);
+    const equipmentFacilityImages = new Set(["profilometer.jpg", "hardness.jpg", "sputter-coater.jpg", "coherent-laser.jpg"]);
 
     const app = document.getElementById("app");
     const nav = document.querySelector(".nav-links");
@@ -1081,7 +1084,7 @@
         ${facilitiesData.filter(group => group.equipment.length).map((group, index) => `<section class="facility-group" aria-labelledby="facility-group-${index}">
           <h2 id="facility-group-${index}">${escapeHTML(group.title)}</h2>
           <div class="facilities-grid">${group.equipment.map(machine => `<article class="facility-card"><a class="facility-card-link" href="#facilities/${encodeURIComponent(machine.id)}">
-            <div class="facility-card-img-wrap${fullFrameFacilityImages.has(machine.image) ? " facility-card-img-wrap--full-frame" : ""}">
+            <div class="facility-card-img-wrap${fullFrameFacilityImages.has(machine.image) ? " facility-card-img-wrap--full-frame" : ""}${equipmentFacilityImages.has(machine.image) ? " facility-card-img-wrap--equipment" : ""}">
               <img src="${escapeHTML(machine.image)}" alt="${escapeHTML(machine.name)}" loading="lazy" decoding="async">
             </div>
             <div class="facility-copy"><h3>${escapeHTML(machine.name)}</h3><p>${escapeHTML(machine.shortSummary)}</p>
